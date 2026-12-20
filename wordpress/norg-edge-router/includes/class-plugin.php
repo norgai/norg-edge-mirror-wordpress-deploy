@@ -175,6 +175,15 @@ final class Plugin {
 	}
 
 	/**
+	 * Agent search.
+	 *
+	 * @return Agent_Search Agent search.
+	 */
+	public function agent_search() {
+		return new Agent_Search( $this->config(), $this->client() );
+	}
+
+	/**
 	 * NORG-owned surfaces.
 	 *
 	 * @return Surfaces

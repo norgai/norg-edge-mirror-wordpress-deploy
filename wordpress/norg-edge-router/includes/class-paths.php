@@ -59,6 +59,17 @@ final class Paths {
 	}
 
 	/**
+	 * Is this a request agent search answers?
+	 *
+	 * @param string $method   HTTP method.
+	 * @param string $pathname Request pathname.
+	 * @return bool True for GET and QUERY of /.well-known/search.
+	 */
+	public static function is_agent_search( $method, $pathname ) {
+		return Constants::AGENT_SEARCH_PATH === $pathname && ( 'GET' === $method || 'QUERY' === $method );
+	}
+
+	/**
 	 * Is this a per-page sibling artifact (matched by filename in any directory)?
 	 *
 	 * @param string $pathname Request pathname.

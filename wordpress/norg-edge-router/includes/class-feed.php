@@ -115,7 +115,8 @@ final class Feed {
 	public function refresh() {
 		$previous = get_transient( $this->key() );
 		$previous = is_array( $previous ) ? $previous : array();
-		$etag     = ( ! empty( $previous['entitled'] ) && ! empty( $previous['etag'] ) ) ? (string) $previous['etag'] : '';
+		// An entry cached by an older version lacks newer keys, so it is never revalidated with a 304.
+		$etag     = ( ! empty( $previous['entitled'] ) && ! empty( $previous['etag'] ) && isset( $previous['agent_search_enabled'] ) ) ? (string) $previous['etag'] : '';
 		$response = $this->config->is_configured() ? $this->client->get_feed( $etag ) : null;
 		$outcome  = $this->outcome( $response, $previous );
 		if ( 'ok' === $outcome ) {
@@ -175,6 +176,8 @@ final class Feed {
 			'agentic_path_prefix'       => $prefix,
 			'skip_paths'                => isset( $data['skip_paths'] ) && is_array( $data['skip_paths'] ) ? array_values( $data['skip_paths'] ) : array(),
 			'capture_only'              => isset( $data['capture_only'] ) && true === $data['capture_only'],
+			// Only an explicit false turns agent search off; a missing key is on.
+			'agent_search_enabled'      => ! isset( $data['agent_search']['enabled'] ) || false !== $data['agent_search']['enabled'],
 			'citation_tracking_enabled' => isset( $data['citation_tracking_enabled'] ) && true === $data['citation_tracking_enabled'],
 			'etag'                      => (string) $etag,
 			'fetched_at'                => time(),

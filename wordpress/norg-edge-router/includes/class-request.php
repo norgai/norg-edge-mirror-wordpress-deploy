@@ -272,12 +272,13 @@ final class Request {
 	}
 
 	/**
-	 * The raw request body (MCP POST only).
+	 * The raw request body (MCP POST and agent search QUERY only).
 	 *
+	 * @param int|null $limit Maximum bytes to read; null reads it all.
 	 * @return string Body.
 	 */
-	public function body() {
-		$body = file_get_contents( 'php://input' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- php://input is not a remote URL.
+	public function body( $limit = null ) {
+		$body = null === $limit ? file_get_contents( 'php://input' ) : file_get_contents( 'php://input', false, null, 0, $limit ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- php://input is not a remote URL.
 		return false === $body ? '' : $body;
 	}
 }

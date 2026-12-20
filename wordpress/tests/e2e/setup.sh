@@ -45,6 +45,25 @@ require_once ABSPATH . 'wp-settings.php';
 PHP
 
 cd "$WP_DIR"
+mkdir -p "$WP_DIR/wp-content/mu-plugins"
+cat > "$WP_DIR/wp-content/mu-plugins/e2e-search.php" <<'MU'
+<?php
+// E2E only: send QUERY as POST (the built-in server refuses it), and give the site its own search on demand.
+add_filter( 'http_request_args', static function ( $args ) {
+	if ( 'QUERY' === $args['method'] ) {
+		$args['method']                  = 'POST';
+		$args['headers']['X-E2E-Method'] = 'QUERY';
+	}
+	return $args;
+} );
+add_action( 'init', static function () {
+	if ( file_exists( ABSPATH . '.e2e-own-search' ) && 0 === strpos( $_SERVER['REQUEST_URI'], '/.well-known/search' ) ) {
+		header( 'Content-Type: text/markdown' );
+		echo 'SITE-OWN-SEARCH';
+		exit;
+	}
+} );
+MU
 # Test-only: WordPress's download_url() refuses loopback hosts, and the update test
 # serves its package from the local mock. Production packages are public HTTPS URLs.
 mkdir -p "$WP_DIR/wp-content/mu-plugins"

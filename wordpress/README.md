@@ -63,6 +63,7 @@ Or `wp norg-edge configure --site-id=… --site-key=… && wp norg-edge check`.
 | Response cache | Per colo | None (the receptionist's own cache absorbs repeats) |
 | Discovery files origin-first | Subrequest to origin | A real file in the docroot never reaches PHP; plugin-generated files are found with a cached loopback probe |
 | MCP POST relay | Streamed | Buffered, 10 s |
+| Agent search (`/.well-known/search`) | `GET` and `QUERY` | The same, root installs only. The site's own 200 non-HTML reply wins (loopback probe per search; `NORG_EDGE_ORIGIN_PROBE=false` skips it). `QUERY` needs the web server to hand that method to PHP: some hosts, WAFs and PHP's built-in server refuse it, and `GET` still works |
 | Root artifacts on a subdirectory install | n/a | `/llms.txt` never reaches a WordPress at `/blog/`; pages still work |
 | Kill switch | Binding | Settings toggle, `NORG_EDGE_DISABLED`, or deactivate; immediate |
 | Updates | API-token push / redeploy | Pulled from NORG's manifest, SHA-256 verified, automatic by default |
