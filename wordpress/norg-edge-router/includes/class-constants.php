@@ -37,11 +37,15 @@ final class Constants {
 	const SIMULATE_HEADER              = 'x-norg-edge-simulate';
 
 	/** Budgets in seconds (WordPress HTTP API takes seconds). */
-	const MIRROR_FETCH_TIMEOUT   = 4;
-	const PATTERN_FETCH_TIMEOUT  = 5;
-	const CONTROL_CALL_TIMEOUT   = 3;
-	const MCP_FORWARD_TIMEOUT    = 10;
-	const LOOPBACK_TIMEOUT       = 3;
+	const MIRROR_FETCH_TIMEOUT  = 4;
+	const PATTERN_FETCH_TIMEOUT = 5;
+	const CONTROL_CALL_TIMEOUT  = 3;
+	const MCP_FORWARD_TIMEOUT   = 10;
+	const LOOPBACK_TIMEOUT      = 3;
+	const SEARCH_TIMEOUT        = 10;
+
+	const AGENT_SEARCH_PATH      = '/.well-known/search';
+	const AGENT_SEARCH_LIMIT     = 16384; // The API's body cap; one byte more is sent so it answers 413.
 	const PATTERN_DEFAULT_TTL    = 3600;
 	const UNENTITLED_TTL         = 60;
 	const HEARTBEAT_MIN_INTERVAL = 900;

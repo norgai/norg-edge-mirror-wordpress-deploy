@@ -6,6 +6,11 @@
  * @package NorgEdgeRouter
  */
 
+// The built-in server answers 501 to QUERY, so tests send it as POST plus this header.
+if ( isset( $_SERVER['HTTP_X_E2E_METHOD'] ) ) {
+	$_SERVER['REQUEST_METHOD'] = $_SERVER['HTTP_X_E2E_METHOD'];
+}
+
 $root = $_SERVER['DOCUMENT_ROOT'];
 $path = parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
 $file = realpath( $root . $path );

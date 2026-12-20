@@ -101,7 +101,7 @@ final class Router {
 			return true;
 		}
 		$method = $request->method();
-		if ( 'GET' === $method ) {
+		if ( 'GET' === $method || Paths::is_agent_search( $method, $path ) ) {
 			return false;
 		}
 		if ( 'HEAD' === $method && Paths::is_norg_owned_artifact( $path ) ) {
@@ -120,6 +120,10 @@ final class Router {
 	private function serve_norg_owned( Request $request, array $feed ) {
 		$path     = $request->pathname();
 		$surfaces = $this->plugin->surfaces();
+		if ( Paths::is_agent_search( $request->method(), $path ) ) {
+			$this->plugin->agent_search()->serve( $request, $feed );
+			return true;
+		}
 		if ( Paths::is_mcp( $path ) ) {
 			$surfaces->mcp( $request );
 			return true;

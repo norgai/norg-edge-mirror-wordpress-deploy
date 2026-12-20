@@ -137,6 +137,21 @@ final class Norg_Client {
 	}
 
 	/**
+	 * Forward one agent search to NORG's public search.
+	 *
+	 * @param string $method  GET or QUERY.
+	 * @param string $query   Query string including the public "host".
+	 * @param array  $inbound The caller's User-Agent, Content-Type and X-Norg-Visit (never cookies or auth).
+	 * @param string $body    QUERY body, else "".
+	 * @return array|null array( status, headers, body ) with NORG's own status, or null when unreachable.
+	 */
+	public function agent_search( $method, $query, array $inbound, $body ) {
+		$headers = $this->control_headers();
+		unset( $headers['Content-Type'] );
+		return $this->request( $method, $this->api( '/api/v1/public/agent-search?' . $query ), array_merge( $headers, $inbound ), '' === $body ? null : $body, Constants::SEARCH_TIMEOUT, Constants::MAX_MIRROR_BYTES );
+	}
+
+	/**
 	 * GET the plugin update manifest.
 	 *
 	 * @return array|null Manifest, or null.
@@ -180,7 +195,7 @@ final class Norg_Client {
 			'redirection' => 0,
 			'sslverify'   => true,
 			'blocking'    => (bool) $blocking,
-			'user-agent'  => 'norg-edge-router-wp/' . NORG_EDGE_ROUTER_VERSION,
+			'user-agent'  => $headers['User-Agent'] ?? 'norg-edge-router-wp/' . NORG_EDGE_ROUTER_VERSION,
 		);
 		if ( null !== $body ) {
 			$args['body'] = $body;

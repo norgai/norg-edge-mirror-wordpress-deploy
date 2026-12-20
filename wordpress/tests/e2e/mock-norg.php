@@ -17,7 +17,7 @@ $log      = getenv( 'MOCK_LOG' );
 $state    = getenv( 'MOCK_STATE' );
 $ttl      = (int) ( getenv( 'MOCK_FEED_TTL' ) ?: 3600 );
 $path     = parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
-$method   = $_SERVER['REQUEST_METHOD'];
+$method   = $_SERVER['HTTP_X_E2E_METHOD'] ?? $_SERVER['REQUEST_METHOD'];
 $body     = file_get_contents( 'php://input' );
 $visit    = isset( $_SERVER['HTTP_X_NORG_VISIT'] ) ? json_decode( base64_decode( strtr( $_SERVER['HTTP_X_NORG_VISIT'], '-_', '+/' ) ), true ) : null;
 
@@ -27,6 +27,8 @@ file_put_contents(
 		array(
 			'method' => $method,
 			'path'   => $path,
+			'query'  => $_SERVER['QUERY_STRING'] ?? '',
+			'ctype'  => $_SERVER['CONTENT_TYPE'] ?? null,
 			'body'   => json_decode( $body, true ) ?? $body,
 			'visit'  => $visit,
 			'lazy'   => $_SERVER['HTTP_X_NORG_LAZY_RENDER'] ?? null,
@@ -57,7 +59,7 @@ function out( $status, $data, array $extra = array() ) {
 
 if ( '/api/v1/edge/wordpress/update-manifest' === $path ) {
 	// Update tests: MOCK_UPDATE_VERSION / MOCK_PKG / MOCK_UPDATE_SHA (state files override env).
-	$version = is_file( "$state/update_version" ) ? trim( file_get_contents( "$state/update_version" ) ) : '0.1.5';
+	$version = is_file( "$state/update_version" ) ? trim( file_get_contents( "$state/update_version" ) ) : '0.2.0';
 	$sha     = is_file( "$state/update_sha" ) ? trim( file_get_contents( "$state/update_sha" ) ) : str_repeat( '0', 64 );
 	$port    = $_SERVER['SERVER_PORT'];
 	out( 200, array( 'version' => $version, 'package' => "http://127.0.0.1:$port/pkg/norg-edge-router.zip", 'sha256' => $sha, 'requires' => '6.0', 'tested' => '7.1', 'requires_php' => '7.4', 'channel' => 'ga' ) );
@@ -94,6 +96,9 @@ if ( '/api/v1/edge/bot-patterns' === $path ) {
 		'capture_only'              => false,
 		'citation_tracking_enabled' => true,
 	);
+	if ( file_exists( "$state/search_off" ) ) {
+		$feed['agent_search'] = array( 'enabled' => false );
+	}
 	$etag = 'W/"' . substr( sha1( json_encode( $feed ) ), 0, 32 ) . '"';
 	if ( ( $_SERVER['HTTP_IF_NONE_MATCH'] ?? '' ) === $etag ) {
 		http_response_code( 304 );
@@ -105,7 +110,7 @@ if ( '/api/v1/edge/bot-patterns' === $path ) {
 
 if ( 'POST' === $method && preg_match( '#^/api/v1/edge/(heartbeat|render-requests|events|page-views)$#', $path, $m ) ) {
 	$answers = array(
-		'heartbeat'       => array( 'status' => 'ok', 'latest_version' => '0.1.5', 'update_available' => false ),
+		'heartbeat'       => array( 'status' => 'ok', 'latest_version' => '0.2.0', 'update_available' => false ),
 		'render-requests' => array( 'status' => 'queued', 'path' => json_decode( $body, true )['path'] ?? '' ),
 		'events'          => array( 'status' => 'recorded', 'id' => 'e1' ),
 		'page-views'      => array( 'status' => 'recorded', 'id' => 'p1' ),
@@ -116,6 +121,12 @@ if ( 'POST' === $method && preg_match( '#^/api/v1/edge/(heartbeat|render-request
 if ( 'POST' === $method && '/public-mcp/' === $path ) {
 	$rpc = json_decode( $body, true );
 	out( 200, array( 'jsonrpc' => '2.0', 'id' => $rpc['id'] ?? null, 'result' => array( 'echo' => $rpc['method'] ?? null, 'page' => $_SERVER['HTTP_X_NORG_EDGE_PAGE'] ?? null ) ), array( 'Mcp-Session-Id' => 'sess-123' ) );
+}
+
+if ( '/api/v1/public/agent-search' === $path ) {
+	header( 'Content-Type: text/markdown; charset=utf-8' );
+	echo '# NORG-SEARCH';
+	exit;
 }
 
 $renders = array(

@@ -163,6 +163,28 @@ expect_edge "sibling artifact" mirror; expect_hdr "sibling canonical" Link 'rel=
 req "$BROWSER" /openapi.json
 expect_edge "OpenAI feed" openai-feed
 
+echo "Agent search"
+req "$GPT" "/.well-known/search?q=widgets&host=evil.test"
+expect_edge "search miss is answered by NORG" search; expect_body "NORG's answer" NORG-SEARCH; expect_hdr "search is never cached" Cache-Control no-store
+log_has "query forwarded with the public host and the visit" "r['path']=='/api/v1/public/agent-search' and r['query']=='q=widgets&host=127.0.0.1' and r['visit']['served']=='norg_search' and 'GPTBot' in r['ua']"
+log_none "no edge event: the API records the one visit" "r['path'] in ('/api/v1/edge/events','/api/v1/edge/page-views')"
+req "$BROWSER" /.well-known/search -X POST -H 'X-E2E-Method: QUERY' -H 'Content-Type: application/json' -H 'Cookie: a=b' --data '{"q":"widgets"}'
+expect_edge "QUERY is answered by NORG" search
+log_has "QUERY body and content type forwarded, no cookie" "r['path']=='/api/v1/public/agent-search' and r['method']=='QUERY' and r['body']=={'q':'widgets'} and r['ctype']=='application/json' and not r['cookie']"
+req "$BROWSER" /long-article/ -X POST -H 'X-E2E-Method: QUERY' --data 'x'
+expect_edge "QUERY to any other path is untouched" ""
+log_none "and never reaches NORG search" "r['path']=='/api/v1/public/agent-search'"
+touch "$WP_DIR/.e2e-own-search"
+req "$GPT" "/.well-known/search?q=widgets"
+expect_edge "the site's own search wins" ""; expect_body "the site's own reply" SITE-OWN-SEARCH
+log_none "no NORG call when the site answers" "r['path']=='/api/v1/public/agent-search'"
+rm -f "$WP_DIR/.e2e-own-search"
+touch "$MOCK_STATE/search_off"; reset_feed
+req "$GPT" "/.well-known/search?q=widgets"
+expect_edge "agent_search.enabled=false passes through" ""
+log_none "no NORG search call when switched off" "r['path']=='/api/v1/public/agent-search'"
+rm -f "$MOCK_STATE/search_off"; reset_feed
+
 echo "WordPress's own application"
 req "$GPT" /wp-json/
 expect_edge "REST API untouched" ""
